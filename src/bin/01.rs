@@ -7,7 +7,7 @@ struct Entry {
     count: usize,
 }
 
-pub fn part_one(input: &str) -> Option<u64> {
+fn build_counts(input: &str) -> Vec<Entry> {
     let mut map = BTreeMap::<u64, usize>::new();
 
     for number in input.split('\n') {
@@ -22,13 +22,23 @@ pub fn part_one(input: &str) -> Option<u64> {
         counts.push(Entry{number, count});
     }
 
+    counts
+}
+
+pub fn part_one(input: &str) -> Option<u64> {
+    let mut counts = build_counts(input);
+
     counts.sort_by(|a, b| b.count.cmp(&a.count));
 
     Some(counts.iter().take(3).map(|entry| entry.number).product())
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    let mut counts = build_counts(input);
+
+    counts.sort_by(|a, b| a.count.cmp(&b.count));
+
+    Some(counts.iter().take(3).map(|entry| entry.number).product())
 }
 
 #[cfg(test)]
@@ -44,6 +54,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(193050));
     }
 }
