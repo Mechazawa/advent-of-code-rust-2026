@@ -9,7 +9,8 @@ struct Entry {
     count: usize,
 }
 
-fn calc_product(input: &str, order: Ordering) -> u64 {
+#[allow(dead_code)]
+fn calc_product_safe(input: &str, order: Ordering) -> u64 {
     let mut top3: [Option<Entry>; 3] = [None; 3];
 
     let mut numbers = input
@@ -54,12 +55,48 @@ fn calc_product(input: &str, order: Ordering) -> u64 {
     top3.iter().map(|e| e.map_or(1, |e| e.number)).product()
 }
 
+#[allow(dead_code)]
+/// This version assumes the max value of the input and the max count
+fn calc_product_membound(input: &str, order: Ordering) -> u64 {
+    let mut counts = [0usize; 1000];
+
+    for line in input.trim().lines() {
+        if let Ok(number) = line.parse::<usize>() && number < counts.len() {
+            counts[number] += 1;
+        }
+    }
+
+    let mut top3: [Option<Entry>; 3] = [None; 3];
+
+    for (number, &count) in counts.iter().enumerate() {
+        if count > 0 && top3[0].is_none_or(|top| count.cmp(&top.count) == order) {
+            top3[0] = Some(Entry {
+                number: u64::try_from(number).unwrap_or_default(), count
+            });
+
+            top3.sort_by(|a, b| match (a, b) {
+                (None, _) => Ordering::Less,
+                (_, None) => Ordering::Greater,
+                (Some(a), Some(b)) => {
+                    if order == Ordering::Less {
+                        b.count.cmp(&a.count)
+                    } else {
+                        a.count.cmp(&b.count)
+                    }
+                }
+            });
+        }
+    }
+
+    top3.iter().map(|e| e.map_or(1, |e| e.number)).product()
+}
+
 pub fn part_one(input: &str) -> Option<u64> {
-    Some(calc_product(input, Ordering::Greater))
+    Some(calc_product_membound(input, Ordering::Greater))
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    Some(calc_product(input, Ordering::Less))
+    Some(calc_product_membound(input, Ordering::Less))
 }
 
 #[cfg(test)]
