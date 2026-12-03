@@ -196,8 +196,106 @@ mod tests {
     }
 
     #[test]
-    fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+    fn test_part_two_one_square_a() {
+        let result = part_two(
+            "#...#\n\
+            .....\n\
+            .....\n\
+            .....\n\
+            #...#",
+        );
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_one_square_b() {
+        let result = part_two(
+            ".#...\n\
+            ....#\n\
+            .....\n\
+            #....\n\
+            ...#.",
+        );
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_one_square_c() {
+        let result = part_two(
+            "..#..\n\
+            .....\n\
+            #...#\n\
+            .....\n\
+            ..#..",
+        );
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_one_square_d() {
+        let result = part_two(
+            "....#..\n\
+            .......\n\
+            #......\n\
+            .......\n\
+            ......#\n\
+            .......\n\
+            ..#....",
+        );
+        assert_eq!(result, Some(1));
+    }
+
+    #[test]
+    fn test_part_two_six_squares_a() {
+        let result = part_two(
+            "#..#..#\n\
+            .......\n\
+            .......\n\
+            #..#..#\n\
+            .......\n\
+            .......\n\
+            #..#..#",
+        );
+        assert_eq!(result, Some(6));
+    }
+
+    #[test]
+    fn test_part_two_six_squares_b() {
+        let result = part_two(
+            "..#....\n\
+            ....#..\n\
+            .#....#\n\
+            ...#...\n\
+            #....#.\n\
+            ..#....\n\
+            ....#..",
+        );
+        assert_eq!(result, Some(6));
+    }
+
+    #[test]
+    fn test_part_two_five_squares() {
+        let result = part_two(
+            "#.###\n\
+            .##.#\n\
+            ##.##\n\
+            .#.#.\n\
+            .##.#",
+        );
+        assert_eq!(result, Some(5));
+    }
+
+    #[test]
+    fn test_part_two_one_hundred_ninety_six_squares() {
+        let result = part_two(
+            "#######\n\
+            #######\n\
+            #######\n\
+            #######\n\
+            #######\n\
+            #######\n\
+            #######",
+        );
+        assert_eq!(result, Some(196));
     }
 }
