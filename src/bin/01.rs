@@ -25,7 +25,9 @@ fn calc_product_safe(input: &str, order: Ordering) -> u64 {
     };
 
     for number in numbers {
-        if run.number != number {
+        if run.number == number {
+            run.count += 1;
+        } else {
             if top3[0].is_none_or(|top| run.count.cmp(&top.count) == order) {
                 top3[0] = Some(run);
 
@@ -43,8 +45,6 @@ fn calc_product_safe(input: &str, order: Ordering) -> u64 {
             }
 
             run = Entry { number, count: 1 }
-        } else {
-            run.count += 1;
         }
     }
 
@@ -91,10 +91,12 @@ fn calc_product_membound(input: &str, order: Ordering) -> u64 {
     top3.iter().map(|e| e.map_or(1, |e| e.number)).product()
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<u64> {
     Some(calc_product_membound(input, Ordering::Greater))
 }
 
+#[must_use]
 pub fn part_two(input: &str) -> Option<u64> {
     Some(calc_product_membound(input, Ordering::Less))
 }

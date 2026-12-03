@@ -52,6 +52,7 @@ impl Robot {
     }
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<usize> {
     let mut robot = Robot(0);
     let mut steps = 0;
@@ -64,6 +65,7 @@ pub fn part_one(input: &str) -> Option<usize> {
     Some(steps)
 }
 
+#[must_use]
 pub fn part_two(input: &str) -> Option<usize> {
     let mut steps = 0;
     let waypoints = input

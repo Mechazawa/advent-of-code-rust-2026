@@ -17,7 +17,7 @@ impl Grid {
     }
 
     fn height(&self) -> usize {
-        self.0.first().map_or(0, |row| row.len())
+        self.0.first().map_or(0, std::vec::Vec::len)
     }
 
     fn count_squares(&self, x: usize, y: usize) -> usize {
@@ -53,19 +53,21 @@ impl FromStr for Grid {
     }
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<usize> {
     let grid = Grid::from_str(input).ok()?;
     let mut count = 0;
 
     for x in 0..grid.width() - 1{
         for y in 0..grid.height() - 1 {
-            count += grid.count_squares(x, y)
+            count += grid.count_squares(x, y);
         }
     }
 
     Some(count)
 }
 
+#[must_use]
 pub fn part_two(_input: &str) -> Option<usize> {
     None
 }
