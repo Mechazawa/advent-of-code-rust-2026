@@ -17,7 +17,7 @@ impl Grid {
     }
 
     fn height(&self) -> usize {
-        self.0.get(0).map_or(0, |row| row.len())
+        self.0.first().map_or(0, |row| row.len())
     }
 
     fn count_squares(&self, x: usize, y: usize) -> usize {
@@ -66,7 +66,7 @@ pub fn part_one(input: &str) -> Option<usize> {
     Some(count)
 }
 
-pub fn part_two(input: &str) -> Option<usize> {
+pub fn part_two(_input: &str) -> Option<usize> {
     None
 }
 
