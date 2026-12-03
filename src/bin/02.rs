@@ -65,18 +65,41 @@ pub fn part_one(input: &str) -> Option<usize> {
 }
 
 pub fn part_two(input: &str) -> Option<usize> {
-    None
+    let mut steps = 0;
+    let waypoints = input
+        .chars()
+        .filter_map(|c| Waypoint::try_from(c).ok())
+        .collect::<Vec<_>>();
+
+    let mut distance = SEQUENCE.len();
+
+    // todo genreate this programatically
+    let optimal_order = [
+        Waypoint::Red,
+        Waypoint::Violet,
+        Waypoint::Blue,
+        Waypoint::Green,
+        Waypoint::Yellow,
+        Waypoint::Orange,
+    ];
+
+    for step in optimal_order {
+        let count = waypoints.iter().filter(|cur| **cur == step).count();
+
+        if count > 0 {
+            steps += distance + ((count - 1) * SEQUENCE.len());
+            distance = SEQUENCE.len() - 1;
+        } else {
+            distance -= 1;
+        }
+    }
+
+    Some(steps)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
-    }
 
     #[test]
     fn test_part_one_a() {
@@ -100,5 +123,29 @@ mod tests {
     fn test_part_one_d() {
         let result = part_one("vvvvvv");
         assert_eq!(result, Some(35));
+    }
+
+    #[test]
+    fn test_part_two_a() {
+        let result = part_two("rybryb");
+        assert_eq!(result, Some(32));
+    }
+
+    #[test]
+    fn test_part_two_b() {
+        let result = part_two("vrvbvg");
+        assert_eq!(result, Some(33));
+    }
+
+    #[test]
+    fn test_part_two_c() {
+        let result = part_two("groovyyoyo");
+        assert_eq!(result, Some(55));
+    }
+
+    #[test]
+    fn test_part_two_d() {
+        let result = part_two("roygbvroygbvroygbv");
+        assert_eq!(result, Some(103));
     }
 }
