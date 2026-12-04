@@ -72,7 +72,7 @@ impl Barcode {
         for i in (size..self.0.len()).step_by(size) {
             for j in 0..size {
                 let entry = slice.get_mut(j).unwrap(); // Should never panic, todo make safer
-                let other = self.0.get(j + i).cloned().unwrap_or_default();
+                let other = self.0.get(j + i).copied().unwrap_or_default();
 
                 if other.is_some_and(|oc| entry.get_or_insert(oc) != &oc) {
                     return Err(());
@@ -94,7 +94,7 @@ impl Display for Barcode {
             if let Some(color) = entry {
                 let c: char = (*color).into();
 
-                write!(f, "{}", c)?;
+                write!(f, "{c}")?;
             } else {
                 write!(f, "?")?;
             }
@@ -104,6 +104,7 @@ impl Display for Barcode {
     }
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<usize> {
     Some(input
         .lines()
@@ -113,6 +114,7 @@ pub fn part_one(input: &str) -> Option<usize> {
     )
 }
 
+#[must_use]
 pub fn part_two(input: &str) -> Option<usize> {
     Some(input.lines().join("").parse::<Barcode>().ok()?.trim().len())
 }
