@@ -1,6 +1,5 @@
 use std::fmt::Display;
 use std::str::FromStr;
-use itertools::Itertools;
 
 advent_of_code::solution!(4);
 
@@ -105,13 +104,12 @@ impl Display for Barcode {
 }
 
 pub fn part_one(input: &str) -> Option<usize> {
-    if let Ok(barcode) = input.parse::<Barcode>() {
-        let trimmed = barcode.trim();
-
-        Some(trimmed.len())
-    } else {
-        None
-    }
+    Some(input
+        .lines()
+        .filter_map(|line| line.parse::<Barcode>().ok())
+        .map(|code| code.trim().len())
+        .sum()
+    )
 }
 
 pub fn part_two(_input: &str) -> Option<u64> {
@@ -124,7 +122,8 @@ mod tests {
 
     #[test]
     fn test_part_one() {
-        let result: usize = advent_of_code::template::read_file("examples", DAY).lines().filter_map(part_one).sum();
+        let result: usize = part_one(&advent_of_code::template::read_file("examples", DAY)).unwrap();
+
         assert_eq!(result, 16);
     }
 
