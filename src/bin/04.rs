@@ -1,10 +1,120 @@
+use std::fmt::Display;
+use std::str::FromStr;
+use itertools::Itertools;
+
 advent_of_code::solution!(4);
 
-pub fn part_one(input: &str) -> Option<u64> {
-    None
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Color {
+    Red, Orange, Yellow,
+    Green, Blue, Violet,
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
+impl TryFrom<char> for Color {
+    type Error = ();
+
+    fn try_from(value: char) -> Result<Self, Self::Error> {
+        match value {
+            'r' => Ok(Color::Red),
+            'o' => Ok(Color::Orange),
+            'y' => Ok(Color::Yellow),
+            'g' => Ok(Color::Green),
+            'b' => Ok(Color::Blue),
+            'v' => Ok(Color::Violet),
+            _ => Err(()),
+        }
+    }
+}
+
+impl From<Color> for char {
+    fn from(val: Color) -> Self {
+        match val {
+            Color::Red => 'r',
+            Color::Orange => 'o',
+            Color::Yellow => 'y',
+            Color::Green => 'g',
+            Color::Blue => 'b',
+            Color::Violet => 'v',
+        }
+    }
+}
+
+#[derive(Debug, Eq, PartialEq, Clone)]
+struct Barcode (Vec<Option<Color>>);
+
+impl FromStr for Barcode {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self(s
+            .trim()
+            .chars()
+            .map(|c| c.try_into().ok())
+            .collect::<Vec<Option<Color>>>()
+        ))
+    }
+}
+
+impl Barcode {
+    fn trim(&self) -> Self {
+        for size in 1..self.0.len() {
+            if let Ok(result) = self.try_fit(size) {
+                return result;
+            }
+        }
+
+        Self(self.0.clone())
+    }
+
+    fn try_fit(&self, size: usize) -> Result<Self, ()> {
+        let mut slice = self.0[0..size].to_vec();
+
+        for i in (size..self.0.len()).step_by(size) {
+            for j in 0..size {
+                let entry = slice.get_mut(j).unwrap(); // Should never panic, todo make safer
+                let other = self.0.get(j + i).cloned().unwrap_or_default();
+
+                if other.is_some_and(|oc| entry.get_or_insert(oc) != &oc) {
+                    return Err(());
+                }
+            }
+        }
+
+        Ok(Self(slice))
+    }
+
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
+impl Display for Barcode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for entry in &self.0 {
+            if let Some(color) = entry {
+                let c: char = (*color).into();
+
+                write!(f, "{}", c)?;
+            } else {
+                write!(f, "?")?;
+            }
+        }
+
+        Ok(())
+    }
+}
+
+pub fn part_one(input: &str) -> Option<usize> {
+    if let Ok(barcode) = input.parse::<Barcode>() {
+        let trimmed = barcode.trim();
+
+        Some(trimmed.len())
+    } else {
+        None
+    }
+}
+
+pub fn part_two(_input: &str) -> Option<u64> {
     None
 }
 
@@ -14,8 +124,8 @@ mod tests {
 
     #[test]
     fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some(16));
+        let result: usize = advent_of_code::template::read_file("examples", DAY).lines().filter_map(part_one).sum();
+        assert_eq!(result, 16);
     }
 
     #[test]
