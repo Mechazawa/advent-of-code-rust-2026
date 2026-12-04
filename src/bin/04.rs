@@ -1,5 +1,6 @@
 use std::fmt::Display;
 use std::str::FromStr;
+use itertools::Itertools;
 
 advent_of_code::solution!(4);
 
@@ -112,8 +113,8 @@ pub fn part_one(input: &str) -> Option<usize> {
     )
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    Some(input.lines().join("").parse::<Barcode>().ok()?.trim().len())
 }
 
 #[cfg(test)]
@@ -159,7 +160,7 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        let result = part_two(&advent_of_code::template::read_file_part("examples", DAY, 2));
+        assert_eq!(result, Some(16));
     }
 }
