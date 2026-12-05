@@ -101,7 +101,28 @@ pub fn part_one(input: &str) -> Option<usize> {
 }
 
 pub fn part_two(input: &str) -> Option<usize> {
-    None
+    let buttons = input
+        .trim()
+        .split(' ')
+        .filter_map(|str| str.parse::<Button>().ok())
+        .collect::<Vec<_>>();
+
+    let mut possible = BTreeSet::new();
+    let mut frontier = vec![0];
+
+    while !frontier.is_empty() {
+        let numbers: BTreeSet<_> = frontier
+            .par_iter()
+            .flat_map_iter(|num| buttons.iter().map(|button| button.apply(*num)))
+            .filter(|num| *num > 0 && *num < 10000)
+            .collect();
+
+        frontier = numbers.difference(&possible).copied().collect();
+
+        possible.extend(&frontier);
+    }
+
+    Some(possible.iter().sum())
 }
 
 #[cfg(test)]
@@ -117,7 +138,7 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(35332647));
     }
 
     #[test]
