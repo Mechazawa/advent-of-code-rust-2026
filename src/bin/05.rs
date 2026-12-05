@@ -1,7 +1,5 @@
-use itertools::Itertools;
-use rayon::iter::ParallelBridge;
 use rayon::iter::ParallelIterator;
-use rayon::prelude::{FromParallelIterator, IntoParallelRefIterator, ParallelExtend};
+use rayon::prelude::IntoParallelRefIterator;
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
@@ -21,7 +19,7 @@ impl FromStr for Button {
     type Err = &'static str;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        let input = input.replace('[', "").replace(']', "");
+        let input = input.replace(['[', ']'], "");
 
         if input == "oct" {
             Ok(Button::Octal)
@@ -31,11 +29,11 @@ impl FromStr for Button {
             && let Ok(num) = input.parse::<usize>()
         {
             Ok(Button::Append(num))
-        } else if input.starts_with("/")
+        } else if input.starts_with('/')
             && let Ok(num) = input[1..].parse::<usize>()
         {
             Ok(Button::Divide(num))
-        } else if input.starts_with("*")
+        } else if input.starts_with('*')
             && let Ok(num) = input[1..].parse::<usize>()
         {
             Ok(Button::Multiply(num))
@@ -78,6 +76,7 @@ impl Button {
     }
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<usize> {
     let buttons = input
         .trim()
@@ -100,6 +99,7 @@ pub fn part_one(input: &str) -> Option<usize> {
     Some(possible.iter().sum())
 }
 
+#[must_use]
 pub fn part_two(input: &str) -> Option<usize> {
     let buttons = input
         .trim()
