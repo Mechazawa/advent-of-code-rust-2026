@@ -85,17 +85,17 @@ pub fn part_one(input: &str) -> Option<usize> {
         .filter_map(|str| str.parse::<Button>().ok())
         .collect::<Vec<_>>();
 
-    let counts: [usize; _] = [1, 2, 3];
+    let mut possible = BTreeSet::new();
+    let mut frontier = BTreeSet::from([0]);
 
-    let possible = BTreeSet::from_par_iter(counts.par_iter().flat_map(|size| {
-        buttons
-            .repeat(*size)
-            .into_iter()
-            .permutations(*size)
-            .par_bridge()
-            .map(|seq| seq.iter().fold(0, |acc, b| b.apply(acc)))
-            .filter(|value| *value > 0)
-    }));
+    for _ in 0..3 {
+        frontier = frontier
+            .par_iter()
+            .flat_map_iter(|num| buttons.iter().map(|button| button.apply(*num)))
+            .collect();
+
+        possible.extend(&frontier);
+    }
 
     Some(possible.iter().sum())
 }
