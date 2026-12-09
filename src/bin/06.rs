@@ -1,5 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
 use itertools::Itertools;
+use std::collections::{BTreeMap, BTreeSet};
 
 advent_of_code::solution!(6);
 
@@ -126,16 +126,21 @@ impl Lights {
         ];
 
         while self.graph.get(paths[1].last().unwrap()).unwrap().len() != 3 {
-            let mut middle_neighbors = self.graph
+            let mut middle_neighbors = self
+                .graph
                 .get(&paths[1].last().unwrap())
                 .unwrap()
-                .iter().filter(|idx| *idx != paths[1].iter().nth_back(1).unwrap())
+                .iter()
+                .filter(|idx| *idx != paths[1].iter().nth_back(1).unwrap())
                 .collect::<BTreeSet<_>>();
 
             for n in [0, 2] {
-                let idx = self.graph
-                    .get(&paths[n].last().unwrap()).unwrap()
-                    .iter().find(|x| middle_neighbors.contains(x))
+                let idx = self
+                    .graph
+                    .get(&paths[n].last().unwrap())
+                    .unwrap()
+                    .iter()
+                    .find(|x| middle_neighbors.contains(x))
                     .ok_or("Can't find second from path")?;
 
                 middle_neighbors.remove(idx);
@@ -159,24 +164,49 @@ impl Lights {
 
         // walk both edges to find the other corners to get dimensions
         let edges = self.edges(*origin)?;
-        let mut walk_paths = vec![];
+        let mut seen = BTreeSet::new();
 
         for edge in edges {
-            let edge_center = edge.get(edge.len()/2).unwrap();
+            let edge_center = edge.get(edge.len() / 2).unwrap();
 
-            walk_paths.push(self.walk_across(*edge_center)?);
+            for node in self.walk_across(*edge_center)? {
+                if seen.contains(&node) {
+                    return Ok(node);
+                }
+
+                seen.insert(node);
+            }
         }
 
-        let intersections = walk_paths.iter()
-            .flat_map(|v| v.iter().copied().unique())
-            .counts()
-            .into_iter()
-            .filter(|&(_, c)| c == walk_paths.len())
-            .map(|(x, _)| x)
-            .sorted()
-            .collect::<Vec<_>>();
+        Err("No middle found")
+    }
 
-        Ok(*intersections.first().unwrap())
+    fn to_grid(&self) -> Result<Vec<Vec<usize>>, &'static str> {
+        let mut grid: Vec<Vec<usize>> = Vec::new();
+        let origin = self.corners.first().ok_or("No corners")?;
+        let mut edges = self.edges(*origin)?;
+
+        // todo clean this up this setup is kinda shit
+        grid.push(std::mem::take(&mut edges[0]));
+
+        let mut rows = std::mem::take(&mut edges[1]);
+
+        let end_corner = rows.pop().unwrap();
+
+        for start_node in &rows[1..] {
+            grid.push(self.walk_across(*start_node)?);
+        }
+
+        let last_edge = self
+            .edges(end_corner)?
+            .iter()
+            .find(|path| path[1] != *rows.last().unwrap())
+            .ok_or("Can't find last edge")?
+            .clone(); // todo remove useless clone
+
+        grid.push(last_edge);
+
+        Ok(grid)
     }
 }
 
@@ -190,6 +220,24 @@ pub fn part_one(input: &str) -> Option<usize> {
 }
 
 pub fn part_two(input: &str) -> Option<usize> {
+    let mut builder = LightsBuilder::new();
+
+    // todo remove unwrap and give proper error
+    input.lines().for_each(|line| builder.parse(line).unwrap());
+
+    let grid = builder.build().to_grid().unwrap();
+    let height = grid.len();
+    let width = grid.first().unwrap().len();
+    let inverse = grid.iter()
+        .enumerate()
+        .flat_map(|(y, row)| row.iter().enumerate().map(move |(x, v)| (*v, (x, y))))
+        .collect::<BTreeMap<_, _>>();
+
+    println!("size => ({}, {})", height, width);
+    println!("1 => {:?}", inverse.get(&1));
+    println!("2 => {:?}", inverse.get(&2));
+    println!("3 => {:?}", inverse.get(&3));
+
     None
 }
 
