@@ -1,6 +1,132 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
+
 advent_of_code::solution!(7);
 
+#[derive(Debug, Eq, PartialEq, Hash)]
+enum Location<'a> {
+    Point(usize, usize),
+    Translate(isize, isize, &'a str),
+    Between(&'a str, &'a str),
+}
+
+impl<'a> TryFrom<&'a str> for Location<'a> {
+    type Error = &'static str;
+
+    fn try_from(s: &'a str) -> Result<Self, Self::Error> {
+        if let Some((x, y)) = s.strip_prefix("at ").and_then(|s| s.split_once(",")) {
+            Ok(Self::Point(
+                x.parse().map_err(|_| "invalid point")?,
+                y.parse().map_err(|_| "invalid point")?,
+            ))
+        } else if let Some((a, b)) = s
+            .strip_prefix("between ")
+            .and_then(|s| s.split_once(" and "))
+        {
+            Ok(Self::Between(a, b))
+        } else if let Some((point, origin)) = s.split_once(" from ")
+            && let Some((x, y)) = point.split_once(",")
+        {
+            Ok(Self::Translate(
+                x.parse().map_err(|_| "invalid point")?,
+                y.parse().map_err(|_| "invalid point")?,
+                origin,
+            ))
+        } else {
+            Err("Unknown input")
+        }
+    }
+}
+
+#[derive(Debug, Eq, PartialEq, Hash)]
+struct Entry<'a> {
+    name: &'a str,
+    location: Location<'a>,
+}
+
+impl<'a> TryFrom<&'a str> for Entry<'a> {
+    type Error = &'static str;
+
+    fn try_from(s: &'a str) -> Result<Self, Self::Error> {
+        let (name, location) = s.split_once(" is ").ok_or("Missing parts")?;
+
+        Ok(Self {
+            name,
+            location: location.try_into()?,
+        })
+    }
+}
+
+#[derive(Debug, Default)]
+struct Grid(HashMap<String, (usize, usize)>);
+
+impl Grid {
+    fn new() -> Self {
+        Self(HashMap::new())
+    }
+
+    fn fits(&self, location: &Location<'_>) -> bool {
+        match location {
+            Location::Point(_, _) => true,
+            Location::Translate(_, _, origin) => self.0.contains_key(*origin),
+            Location::Between(a, b) => self.0.contains_key(*a) && self.0.contains_key(*b),
+        }
+    }
+
+    fn insert(&mut self, entry: &Entry<'_>) -> Result<(), &'static str> {
+        match entry.location {
+            Location::Point(x, y) => {
+                self.0.insert(entry.name.to_owned(), (x, y));
+
+                Ok(())
+            }
+            Location::Translate(x, y, origin) => {
+                let (ox, oy) = self.0.get(origin).ok_or("Unable to translate point")?;
+                let (x, y) = (
+                    ox.checked_add_signed(x).ok_or("x out of range")?,
+                    oy.checked_add_signed(y).ok_or("y out of range")?,
+                );
+
+                self.0.insert(entry.name.to_owned(), (x, y));
+
+                Ok(())
+            },
+            Location::Between(a, b) => {
+                let (ax, ay) = self.0.get(a).ok_or("Unable to find point a")?;
+                let (bx, by) = self.0.get(b).ok_or("Unable to find point b")?;
+
+                let (x, y) = (ax.midpoint(*bx), ay.midpoint(*by));
+
+                self.0.insert(entry.name.to_owned(), (x, y));
+
+                Ok(())
+            }
+        }
+    }
+
+    fn get(&self, key: &str) -> Option<(usize, usize)> {
+        self.0.get(key).copied()
+    }
+}
+
 pub fn part_one(input: &str) -> Option<String> {
+    let mut grid = Grid::new();
+    let mut entries = input
+        .lines()
+        .map(Entry::try_from)
+        .filter_map(Result::ok)
+        .collect::<Vec<Entry>>();
+
+    while !entries.is_empty() {
+        entries = entries
+            .drain(..)
+            .filter(|e| grid.insert(e).is_err())
+            .collect();
+
+        if let Some((x, y)) = grid.get(&"SHOVEL") {
+            return Some(format!("{},{}", x, y).to_string());
+        }
+    }
+
     None
 }
 
