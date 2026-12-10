@@ -65,14 +65,6 @@ impl Grid {
         Self(HashMap::new())
     }
 
-    fn fits(&self, location: &Location<'_>) -> bool {
-        match location {
-            Location::Point(_, _) => true,
-            Location::Translate(_, _, origin) => self.0.contains_key(*origin),
-            Location::Between(a, b) => self.0.contains_key(*a) && self.0.contains_key(*b),
-        }
-    }
-
     fn insert(&mut self, entry: &Entry<'_>) -> Result<(), &'static str> {
         match entry.location {
             Location::Point(x, y) => {
@@ -81,15 +73,27 @@ impl Grid {
                 Ok(())
             }
             Location::Translate(x, y, origin) => {
-                let (ox, oy) = self.0.get(origin).ok_or("Unable to translate point")?;
-                let (x, y) = (
-                    ox.checked_add_signed(x).ok_or("x out of range")?,
-                    oy.checked_add_signed(y).ok_or("y out of range")?,
-                );
+                if let Some((ox, oy)) = self.0.get(origin) {
+                    let (x, y) = (
+                        ox.checked_add_signed(x).ok_or("x out of range")?,
+                        oy.checked_add_signed(y).ok_or("y out of range")?,
+                    );
 
-                self.0.insert(entry.name.to_owned(), (x, y));
+                    self.0.insert(entry.name.to_owned(), (x, y));
 
-                Ok(())
+                    Ok(())
+                } else if let Some((nx, ny)) = self.0.get(entry.name) {
+                    let (x, y) = (
+                        nx.checked_sub_signed(x).ok_or("x out of range")?,
+                        ny.checked_sub_signed(y).ok_or("y out of range")?,
+                    );
+
+                    self.0.insert(origin.to_owned(), (x, y));
+
+                    Ok(())
+                } else {
+                    Err("Neither point is known yet")
+                }
             }
             Location::Between(a, b) => {
                 let (ax, ay) = self.0.get(a).ok_or("Unable to find point a")?;
