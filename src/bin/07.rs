@@ -132,26 +132,6 @@ impl Grid {
     fn get(&self, key: &str) -> Option<(usize, usize)> {
         self.0.get(key).copied()
     }
-
-    fn bbox(&self) -> ((usize, usize), (usize, usize)) {
-        let (x_min, x_max) = self
-            .0
-            .values()
-            .map(|&(x, _)| x)
-            .minmax()
-            .into_option()
-            .unwrap_or((0, 0));
-
-        let (y_min, y_max) = self
-            .0
-            .values()
-            .map(|&(_, y)| y)
-            .minmax()
-            .into_option()
-            .unwrap_or((0, 0));
-
-        ((x_min, y_min), (x_max, y_max))
-    }
 }
 
 pub fn part_one(input: &str) -> Option<String> {
