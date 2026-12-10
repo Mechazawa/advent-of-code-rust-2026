@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use itertools::Itertools;
+use std::collections::{HashMap, HashSet};
 
 advent_of_code::solution!(7);
 
@@ -89,7 +90,7 @@ impl Grid {
                 self.0.insert(entry.name.to_owned(), (x, y));
 
                 Ok(())
-            },
+            }
             Location::Between(a, b) => {
                 let (ax, ay) = self.0.get(a).ok_or("Unable to find point a")?;
                 let (bx, by) = self.0.get(b).ok_or("Unable to find point b")?;
@@ -105,6 +106,29 @@ impl Grid {
 
     fn get(&self, key: &str) -> Option<(usize, usize)> {
         self.0.get(key).copied()
+    }
+
+    fn bbox(&self) -> ((usize, usize), (usize, usize)) {
+        let (x_min, x_max) = self
+            .0
+            .values()
+            .map(|&(x, _)| x)
+            .minmax()
+            .into_option()
+            .unwrap_or((0, 0));
+
+        let (y_min, y_max) = self
+            .0
+            .values()
+            .map(|&(_, y)| y)
+            .minmax()
+            .into_option()
+            .unwrap_or((0, 0));
+
+        (
+            (x_min, y_min),
+            (x_max, y_max),
+        )
     }
 }
 
@@ -122,7 +146,7 @@ pub fn part_one(input: &str) -> Option<String> {
             .filter(|e| grid.insert(e).is_err())
             .collect();
 
-        if let Some((x, y)) = grid.get(&"SHOVEL") {
+        if let Some((x, y)) = grid.get("SHOVEL") {
             return Some(format!("{},{}", x, y).to_string());
         }
     }
@@ -130,7 +154,45 @@ pub fn part_one(input: &str) -> Option<String> {
     None
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
+pub fn part_two(input: &str) -> Option<String> {
+    let mut grid = Grid::new();
+    let mut entries = input
+        .lines()
+        .map(Entry::try_from)
+        .filter_map(Result::ok)
+        .collect::<Vec<Entry>>();
+
+    loop {
+        let before = entries.len();
+
+        entries = entries
+            .drain(..)
+            .filter(|e| grid.insert(e).is_err())
+            .collect();
+
+        if entries.is_empty() || entries.len() == before {
+            break;
+        }
+    }
+
+    // One character per 40 units keeps the plot within a terminal.
+    const SCALE: usize = 40;
+
+    let ((x_min, y_min), (x_max, y_max)) = grid.bbox();
+    let cells: HashSet<(usize, usize)> = grid
+        .0
+        .values()
+        .map(|&(x, y)| ((x - x_min) / SCALE, (y - y_min) / SCALE))
+        .collect();
+
+    for row in 0..=(y_max - y_min) / SCALE {
+        let line: String = (0..=(x_max - x_min) / SCALE)
+            .map(|col| if cells.contains(&(col, row)) { '#' } else { ' ' })
+            .collect();
+
+        println!("{line}");
+    }
+
     None
 }
 
