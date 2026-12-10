@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 advent_of_code::solution!(7);
 
@@ -96,14 +96,35 @@ impl Grid {
                 }
             }
             Location::Between(a, b) => {
-                let (ax, ay) = self.0.get(a).ok_or("Unable to find point a")?;
-                let (bx, by) = self.0.get(b).ok_or("Unable to find point b")?;
+                let oe = self.0.get(entry.name);
+                let oa = self.0.get(a);
+                let ob = self.0.get(b);
 
-                let (x, y) = (ax.midpoint(*bx), ay.midpoint(*by));
+                if let Some((ax, ay)) = oa
+                    && let Some((bx, by)) = ob
+                {
+                    let (x, y) = (ax.midpoint(*bx), ay.midpoint(*by));
 
-                self.0.insert(entry.name.to_owned(), (x, y));
+                    self.0.insert(entry.name.to_owned(), (x, y));
 
-                Ok(())
+                    Ok(())
+                } else if (oa.is_none() || ob.is_none())
+                    && let Some((ox, oy)) = oa.or(ob)
+                    && let Some((ex, ey)) = oe
+                {
+                    let key = if oa.is_none() { a } else { b };
+                    let (x, y) = (
+                        (ex * 2).checked_sub(*ox).ok_or("out of range")?,
+                        (ey * 2).checked_sub(*oy).ok_or("out of range")?
+                    );
+
+                    self.0
+                        .insert(key.to_owned(), (x, y));
+
+                    Ok(())
+                } else {
+                    Err("Neither between point or other point is known yet")
+                }
             }
         }
     }
@@ -129,10 +150,7 @@ impl Grid {
             .into_option()
             .unwrap_or((0, 0));
 
-        (
-            (x_min, y_min),
-            (x_max, y_max),
-        )
+        ((x_min, y_min), (x_max, y_max))
     }
 }
 
@@ -174,27 +192,15 @@ pub fn part_two(input: &str) -> Option<String> {
             .filter(|e| grid.insert(e).is_err())
             .collect();
 
+        println!("{}", before);
+
         if entries.is_empty() || entries.len() == before {
             break;
         }
     }
 
-    // One character per 40 units keeps the plot within a terminal.
-    const SCALE: usize = 40;
-
-    let ((x_min, y_min), (x_max, y_max)) = grid.bbox();
-    let cells: HashSet<(usize, usize)> = grid
-        .0
-        .values()
-        .map(|&(x, y)| ((x - x_min) / SCALE, (y - y_min) / SCALE))
-        .collect();
-
-    for row in 0..=(y_max - y_min) / SCALE {
-        let line: String = (0..=(x_max - x_min) / SCALE)
-            .map(|col| if cells.contains(&(col, row)) { '#' } else { ' ' })
-            .collect();
-
-        println!("{line}");
+    if let Some((x, y)) = grid.get("X") {
+        return Some(format!("{},{}", x, y).to_string());
     }
 
     None
