@@ -108,8 +108,7 @@ impl Grid {
                     self.0.insert(entry.name.to_owned(), (x, y));
 
                     Ok(())
-                } else if (oa.is_none() || ob.is_none())
-                    && let Some((ox, oy)) = oa.or(ob)
+                } else if let Some((ox, oy)) = oa.or(ob)
                     && let Some((ex, ey)) = oe
                 {
                     let key = if oa.is_none() { a } else { b };
