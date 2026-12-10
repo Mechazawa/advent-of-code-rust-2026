@@ -33,3 +33,4 @@ tinyjson = "2.5.1"
 log = "0.4.35"
 
 # Solution dependencies
+good_lp = { version = "1.16", default-features = false, features = ["microlp"] }

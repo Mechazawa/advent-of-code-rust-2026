@@ -1,4 +1,6 @@
-use itertools::Itertools;
+use good_lp::{
+    Constraint, ProblemVariables, Solution, SolverModel, Variable, constraint, microlp,
+};
 use std::collections::HashMap;
 
 advent_of_code::solution!(7);
@@ -156,33 +158,51 @@ pub fn part_one(input: &str) -> Option<String> {
 }
 
 pub fn part_two(input: &str) -> Option<String> {
-    let mut grid = Grid::new();
-    let mut entries = input
+    let mut variables = ProblemVariables::new();
+    let mut points: HashMap<&str, (Variable, Variable)> = HashMap::new();
+    let mut point = |name| {
+        *points
+            .entry(name)
+            .or_insert_with(|| (variables.add_variable(), variables.add_variable()))
+    };
+
+    let constraints: Vec<Constraint> = input
         .lines()
-        .map(Entry::try_from)
-        .filter_map(Result::ok)
-        .collect::<Vec<Entry>>();
+        .filter_map(|line| Entry::try_from(line).ok())
+        .flat_map(|entry| {
+            let (x, y) = point(entry.name);
 
-    loop {
-        let before = entries.len();
+            match entry.location {
+                Location::Point(px, py) => {
+                    let (px, py) = (px as f64, py as f64);
 
-        entries = entries
-            .drain(..)
-            .filter(|e| grid.insert(e).is_err())
-            .collect();
+                    [constraint!(x == px), constraint!(y == py)]
+                }
+                Location::Translate(dx, dy, origin) => {
+                    let ((ox, oy), dx, dy) = (point(origin), dx as f64, dy as f64);
 
-        println!("{}", before);
+                    [constraint!(x == ox + dx), constraint!(y == oy + dy)]
+                }
+                Location::Between(a, b) => {
+                    let ((ax, ay), (bx, by)) = (point(a), point(b));
 
-        if entries.is_empty() || entries.len() == before {
-            break;
-        }
-    }
+                    [constraint!(2. * x == ax + bx), constraint!(2. * y == ay + by)]
+                }
+            }
+        })
+        .collect();
 
-    if let Some((x, y)) = grid.get("X") {
-        return Some(format!("{},{}", x, y).to_string());
-    }
+    let (x, y) = *points.get("X")?;
 
-    None
+    // Names the instructions leave free get arbitrary values, but X is fully determined.
+    let solution = variables
+        .minimise(0.)
+        .using(microlp)
+        .with_all(constraints)
+        .solve()
+        .ok()?;
+
+    Some(format!("{},{}", solution.value(x).round(), solution.value(y).round()))
 }
 
 #[cfg(test)]
