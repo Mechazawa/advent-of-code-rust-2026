@@ -1,10 +1,11 @@
+
 advent_of_code::solution!(10);
 
-pub fn part_one(input: &str) -> Option<u64> {
+pub fn part_one(input: &str) -> Option<isize> {
     None
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
+pub fn part_two(input: &str) -> Option<isize> {
     None
 }
 
