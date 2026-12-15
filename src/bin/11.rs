@@ -1,3 +1,8 @@
+use itertools::Itertools;
+use rayon::iter::ParallelIterator;
+use rayon::prelude::{
+    IntoParallelIterator, IntoParallelRefIterator, ParallelBridge, ParallelSliceMut,
+};
 use std::cmp::Ordering;
 use std::ops::Add;
 use std::str::FromStr;
@@ -48,11 +53,11 @@ impl FromStr for Instruction {
 impl Instruction {
     fn exec(&self, acc: isize) -> isize {
         if !self.mutates(acc) {
-            return acc
+            return acc;
         }
 
         match self {
-            Instruction::Cond(_, _, next) =>  next.exec(acc),
+            Instruction::Cond(_, _, next) => next.exec(acc),
             Instruction::Linear(sign, offset) => (if *sign { -acc } else { acc }).add(*offset),
         }
     }
@@ -64,62 +69,41 @@ impl Instruction {
         }
     }
 
-    // Runs `self` first, then `next`. A conditional has no single linear form.
-    fn compose(&self, next: &Instruction) -> Option<Instruction> {
-        match (self, next) {
-            (Instruction::Linear(negate1, offset1), Instruction::Linear(negate2, offset2)) => {
-                Some(Instruction::Linear(
-                    negate1 ^ negate2,
-                    (if *negate2 { -offset1 } else { *offset1 }) + offset2,
-                ))
-            }
-            _ => None,
+    fn inverse(&self, acc: isize) -> Option<isize> {
+        match self {
+            Instruction::Linear(true, offset) => Some(offset - acc),
+            Instruction::Linear(false, offset) => Some(acc - offset),
+            Instruction::Cond(_, _, _) => None,
         }
     }
-}
 
-struct Piece {
-    lo: isize,
-    hi: isize,
-    map: Instruction, // always a Linear
-}
+    // Every input piece that this instruction sends into `piece`.
+    fn preimage(&self, piece: &Piece) -> [Option<Piece>; 2] {
+        match self {
+            Instruction::Linear(_, _) => {
+                let lo = self.inverse(piece.0).unwrap();
+                let hi = self.inverse(piece.1).unwrap();
 
-impl Piece {
-    fn new(lo: isize, hi: isize, map: Instruction) -> Self {
-        Self { lo, hi, map }
-    }
+                [Some(Piece(lo.min(hi), lo.max(hi))), None]
+            }
+            Instruction::Cond(ord, threshold, next) => {
+                let (holds, fails) = match ord {
+                    Ordering::Less => (
+                        Piece(isize::MIN, threshold - 1),
+                        Piece(*threshold, isize::MAX),
+                    ),
+                    _ => (
+                        Piece(threshold + 1, isize::MAX),
+                        Piece(isize::MIN, *threshold),
+                    ),
+                };
+                let [moved, _] = next.preimage(piece);
 
-    fn apply(self, instr: &Instruction) -> [Option<Piece>; 2] {
-        match (&self.map, instr) {
-            (Instruction::Linear(_, _), Instruction::Linear(_, _)) => {
-                [Some(Self{
-                    lo: self.lo,
-                    hi: self.hi,
-                    map: self.map.compose(instr).unwrap(),
-                }), None]
-            },
-            (Instruction::Linear(_, _), Instruction::Cond(ord, mid, next_instr)) => {
-                if self.lo == self.hi {
-                    [Some(self), None]
-                } else if self.lo <= *mid && self.hi >= *mid {
-                    let lo_map = if instr.mutates(self.lo) { self.map.compose(next_instr).unwrap() } else { self.map.clone() };
-                    let hi_map = if instr.mutates(self.hi) { self.map.compose(next_instr).unwrap() } else { self.map.clone() };
-
-                    let (lo_mid, hi_mid) = match ord {
-                        Ordering::Less => (mid - 1, *mid),
-                        Ordering::Greater => (*mid, mid + 1),
-                        _ => unreachable!()
-                    };
-
-                    [
-                        Some(Self{lo: self.lo, hi: lo_mid, map: lo_map}),
-                        Some(Self{lo: hi_mid, hi: self.hi, map: hi_map}),
-                    ]
-                } else  {
-                    [Some(self), None]
-                }
-            },
-            _ => [None, None],
+                [
+                    piece.intersect(&fails),
+                    moved.and_then(|moved| moved.intersect(&holds)),
+                ]
+            }
         }
     }
 }
@@ -136,28 +120,45 @@ pub fn part_one(input: &str) -> Option<isize> {
     )
 }
 
+struct Piece(isize, isize);
+
+impl Piece {
+    fn intersect(&self, other: &Piece) -> Option<Piece> {
+        let piece = Piece(self.0.max(other.0), self.1.min(other.1));
+
+        (piece.0 <= piece.1).then_some(piece)
+    }
+}
+
 pub fn part_two(input: &str) -> Option<usize> {
-    let start_piece = Piece::new(isize::MIN / 4, isize::MAX / 4, Instruction::Linear(false, 0));
-
-    let result = input
+    let pieces = input
         .lines()
+        .rev()
         .filter_map(|line| line.parse::<Instruction>().ok())
-        .fold(vec![start_piece], |pieces, instr| {
+        .fold(vec![Piece(LOCATION_ID, LOCATION_ID)], |pieces, instr| {
             pieces
-                .into_iter()
-                .flat_map(|piece| piece.apply(&instr))
+                .iter()
+                .flat_map(|piece| instr.preimage(piece))
                 .flatten()
-                .collect()
-        })
-        .into_iter()
-        .filter(|piece| {
-            let inv_lo = piece.map.exec(piece.lo);
-            let inv_hi = piece.map.exec(piece.hi);
+                .sorted_unstable_by_key(|piece| piece.0)
+                .fold(Vec::new(), |mut merged, Piece(lo, hi)| {
+                    match merged.last_mut() {
+                        Some(Piece(_, last_hi)) if lo <= *last_hi + 1 => {
+                            *last_hi = (*last_hi).max(hi)
+                        }
+                        _ => merged.push(Piece(lo, hi)),
+                    }
 
-            LOCATION_ID >= inv_lo && LOCATION_ID <= inv_hi
+                    merged
+                })
         });
 
-    Some(result.count())
+    Some(
+        pieces
+            .iter()
+            .map(|Piece(lo, hi)| (hi - lo + 1) as usize)
+            .sum(),
+    )
 }
 
 #[cfg(test)]
