@@ -1,3 +1,5 @@
+use itertools::FoldWhile::{Continue, Done};
+use itertools::Itertools;
 use std::str::FromStr;
 
 advent_of_code::solution!(8);
@@ -23,33 +25,54 @@ impl FromStr for Input {
 
         Ok(Self {
             seed: lines[0].into(),
-            start: (lines[1] as &str).parse::<usize>().map_err(|_| "Password start not parseable")?,
-            size: (lines[2] as &str).parse::<usize>().map_err(|_| "Password size not parseable")?,
+            start: (lines[1] as &str)
+                .parse::<usize>()
+                .map_err(|_| "Password start not parseable")?,
+            size: (lines[2] as &str)
+                .parse::<usize>()
+                .map_err(|_| "Password size not parseable")?,
         })
     }
 }
 
-pub fn part_one(input: &str) -> Option<String> {
-    let input = Input::from_str(input).ok()?;
+impl Input {
+    fn solve(&self) -> String {
+        let mut indexes = (self.start..self.start + self.size)
+            .rev()
+            .collect::<Vec<_>>();
 
-    let mut expanded = input.seed.clone();
-    let mut pos = 0;
-    let mut width = 1;
+        while indexes.iter().any(|idx| *idx >= self.seed.len()) {
+            for idx in indexes.iter_mut() {
+                if *idx < self.seed.len() {
+                    continue;
+                }
 
-    while expanded.len() < (input.size + input.start) {
-        expanded.push_str(
-            &expanded[pos..(pos+width)].chars().rev().collect::<String>()
-        );
+                let (write_end, steps) = (1..self.size)
+                    .fold_while((self.size, 0), |(sum, max), v| {
+                        if v < sum {
+                            Done((sum, max))
+                        } else {
+                            Continue((sum + v, v))
+                        }
+                    })
+                    .into_inner();
 
-        pos += 1;
-        width += 1;
+                let distance = idx.abs_diff((write_end + 1) - steps);
+
+                *idx = steps * 2 + 1 - distance;
+            }
+        }
+
+        indexes.into_iter().map(|idx: usize| &self.seed[idx..=idx]).join("").to_string()
     }
+}
 
-    Some(expanded[input.start-1..(input.start+input.size-1)].to_owned())
+pub fn part_one(input: &str) -> Option<String> {
+    Some(Input::from_str(input).unwrap().solve())
 }
 
 pub fn part_two(input: &str) -> Option<String> {
-    None
+    Some(Input::from_str(input).unwrap().solve())
 }
 
 #[cfg(test)]
