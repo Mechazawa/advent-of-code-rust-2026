@@ -228,7 +228,8 @@ pub fn part_two(input: &str) -> Option<usize> {
     let grid = builder.build().to_grid().unwrap();
     let height = grid.len();
     let width = grid.first().unwrap().len();
-    let inverse = grid.iter()
+    let inverse = grid
+        .iter()
         .enumerate()
         .flat_map(|(y, row)| row.iter().enumerate().map(move |(x, v)| (*v, (x, y))))
         .collect::<BTreeMap<_, _>>();

@@ -1,6 +1,4 @@
-use good_lp::{
-    Constraint, ProblemVariables, Solution, SolverModel, Variable, constraint, microlp,
-};
+use good_lp::{Constraint, ProblemVariables, Solution, SolverModel, Variable, constraint, microlp};
 use std::collections::HashMap;
 
 advent_of_code::solution!(7);
@@ -116,11 +114,10 @@ impl Grid {
                     let key = if oa.is_none() { a } else { b };
                     let (x, y) = (
                         (ex * 2).checked_sub(*ox).ok_or("out of range")?,
-                        (ey * 2).checked_sub(*oy).ok_or("out of range")?
+                        (ey * 2).checked_sub(*oy).ok_or("out of range")?,
                     );
 
-                    self.0
-                        .insert(key.to_owned(), (x, y));
+                    self.0.insert(key.to_owned(), (x, y));
 
                     Ok(())
                 } else {
@@ -186,7 +183,10 @@ pub fn part_two(input: &str) -> Option<String> {
                 Location::Between(a, b) => {
                     let ((ax, ay), (bx, by)) = (point(a), point(b));
 
-                    [constraint!(2. * x == ax + bx), constraint!(2. * y == ay + by)]
+                    [
+                        constraint!(2. * x == ax + bx),
+                        constraint!(2. * y == ay + by),
+                    ]
                 }
             }
         })
@@ -202,7 +202,11 @@ pub fn part_two(input: &str) -> Option<String> {
         .solve()
         .ok()?;
 
-    Some(format!("{},{}", solution.value(x).round(), solution.value(y).round()))
+    Some(format!(
+        "{},{}",
+        solution.value(x).round(),
+        solution.value(y).round()
+    ))
 }
 
 #[cfg(test)]

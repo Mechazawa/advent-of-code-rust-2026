@@ -6,10 +6,7 @@ struct Grid(Vec<Vec<bool>>);
 
 impl Grid {
     fn get(&self, x: usize, y: usize) -> bool {
-        *self.0
-            .get(y)
-            .and_then(|row| row.get(x))
-            .unwrap_or(&false)
+        *self.0.get(y).and_then(|row| row.get(x)).unwrap_or(&false)
     }
 
     fn width(&self) -> usize {
@@ -21,14 +18,14 @@ impl Grid {
     }
 
     fn count_squares(&self, x: usize, y: usize) -> usize {
-        if ! self.get(x, y) {
+        if !self.get(x, y) {
             return 0;
         }
 
         let mut count = 0;
 
-        for xx in x+1..self.width() {
-            if ! self.get(xx, y) {
+        for xx in x + 1..self.width() {
+            if !self.get(xx, y) {
                 continue;
             }
 
@@ -47,7 +44,11 @@ impl FromStr for Grid {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let output = s.trim().lines().map(|l| l.chars().map(|c| c == '#').collect()).collect();
+        let output = s
+            .trim()
+            .lines()
+            .map(|l| l.chars().map(|c| c == '#').collect())
+            .collect();
 
         Ok(Grid(output))
     }
@@ -58,7 +59,7 @@ pub fn part_one(input: &str) -> Option<usize> {
     let grid = Grid::from_str(input).ok()?;
     let mut count = 0;
 
-    for x in 0..grid.width() - 1{
+    for x in 0..grid.width() - 1 {
         for y in 0..grid.height() - 1 {
             count += grid.count_squares(x, y);
         }

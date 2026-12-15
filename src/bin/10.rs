@@ -1,4 +1,3 @@
-
 advent_of_code::solution!(10);
 
 pub fn part_one(input: &str) -> Option<isize> {

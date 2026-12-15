@@ -61,7 +61,9 @@ fn calc_product_membound(input: &str, order: Ordering) -> u64 {
     let mut counts = [0usize; 1000];
 
     for line in input.trim().lines() {
-        if let Ok(number) = line.parse::<usize>() && number < counts.len() {
+        if let Ok(number) = line.parse::<usize>()
+            && number < counts.len()
+        {
             counts[number] += 1;
         }
     }
@@ -71,7 +73,8 @@ fn calc_product_membound(input: &str, order: Ordering) -> u64 {
     for (number, &count) in counts.iter().enumerate() {
         if count > 0 && top3[0].is_none_or(|top| count.cmp(&top.count) == order) {
             top3[0] = Some(Entry {
-                number: u64::try_from(number).unwrap_or_default(), count
+                number: u64::try_from(number).unwrap_or_default(),
+                count,
             });
 
             top3.sort_by(|a, b| match (a, b) {

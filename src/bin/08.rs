@@ -1,5 +1,6 @@
-use itertools::FoldWhile::{Continue, Done};
+use rayon::iter::ParallelIterator;
 use itertools::Itertools;
+use rayon::prelude::IntoParallelRefMutIterator;
 use std::str::FromStr;
 
 advent_of_code::solution!(8);
@@ -37,33 +38,29 @@ impl FromStr for Input {
 
 impl Input {
     fn solve(&self) -> String {
-        let mut indexes = (self.start..self.start + self.size)
-            .rev()
-            .collect::<Vec<_>>();
+        let mut indexes = (self.start - 1..self.start - 1 + self.size).collect::<Vec<_>>();
+        let seed_len = self.seed.len();
 
-        while indexes.iter().any(|idx| *idx >= self.seed.len()) {
-            for idx in indexes.iter_mut() {
-                if *idx < self.seed.len() {
-                    continue;
-                }
+        while indexes.iter().any(|idx| *idx >= seed_len) {
+            indexes
+                .par_iter_mut()
+                .filter(|idx| **idx >= seed_len)
+                .for_each(|idx| {
+                    let (block_start, step) = (1..)
+                        .map(|step| (seed_len + step * (step - 1) / 2, step))
+                        .take_while(|(block_start, _)| block_start <= idx)
+                        .last()
+                        .unwrap();
 
-                let (write_end, steps) = (1..self.size)
-                    .fold_while((self.size, 0), |(sum, max), v| {
-                        if v < sum {
-                            Done((sum, max))
-                        } else {
-                            Continue((sum + v, v))
-                        }
-                    })
-                    .into_inner();
-
-                let distance = idx.abs_diff((write_end + 1) - steps);
-
-                *idx = steps * 2 + 1 - distance;
-            }
+                    *idx = 2 * step - 2 - (*idx - block_start);
+                })
         }
 
-        indexes.into_iter().map(|idx: usize| &self.seed[idx..=idx]).join("").to_string()
+        indexes
+            .into_iter()
+            .map(|idx: usize| &self.seed[idx..=idx])
+            .join("")
+            .to_string()
     }
 }
 
@@ -72,7 +69,11 @@ pub fn part_one(input: &str) -> Option<String> {
 }
 
 pub fn part_two(input: &str) -> Option<String> {
-    Some(Input::from_str(input).unwrap().solve())
+    let mut input = Input::from_str(input).unwrap();
+
+    input.start = input.start + 100000000000000;
+
+    Some(input.solve())
 }
 
 #[cfg(test)]

@@ -21,7 +21,7 @@ impl TryFrom<char> for Waypoint {
             'g' => Ok(Self::Green),
             'b' => Ok(Self::Blue),
             'v' => Ok(Self::Violet),
-            _ => Err(())
+            _ => Err(()),
         }
     }
 }
@@ -44,7 +44,10 @@ impl Robot {
 
         self.0 += 1;
 
-        while SEQUENCE.get(self.0 % SEQUENCE.len()).is_some_and(|cur| cur != waypoint) {
+        while SEQUENCE
+            .get(self.0 % SEQUENCE.len())
+            .is_some_and(|cur| cur != waypoint)
+        {
             self.0 += 1;
         }
 
